@@ -10,9 +10,9 @@
     OneSignalDeferred.push(async function(OneSignal) {
       await OneSignal.init({
         appId: "6f6a5e70-f782-4ec2-9f91-5969f341b6e2",
+        serviceWorkerParam: { scope: "/extension/" },
+        serviceWorkerPath: "extension/OneSignalSDKWorker.js"
       });
-      // Immediately ask for notification permission on load
-      OneSignal.Notifications.requestPermission();
     });
   </script>
   <style>
@@ -44,21 +44,28 @@
       outline: none;
       width: 100%;
     }
+    .term-btn {
+      background: #00ff00;
+      color: #000000;
+      border: none;
+      padding: 4px 12px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+      display: inline-block;
+      text-decoration: none;
+    }
+    .term-btn:hover {
+      background: #00cc00;
+    }
     #xpanel-ui {
       display: none;
       margin-top: 20px;
       border: 1px solid #00ff00;
       padding: 15px;
       max-width: 450px;
-    }
-    a.btn {
-      display: inline-block;
-      background: #00ff00;
-      color: #000000;
-      text-decoration: none;
-      padding: 10px 15px;
-      font-weight: bold;
-      margin-top: 10px;
     }
   </style>
 </head>
@@ -75,7 +82,7 @@
   <div id="xpanel-ui">
     <div>[ XPANEL - BROADCAST SYSTEM ]</div><br>
     <div>Because this site is hosted on GitHub Pages, click below to open your secure OneSignal control panel to send notifications to all subscribers:</div><br>
-    <a class="btn" href="https://onesignal.com" target="_blank">OPEN NOTIFICATION SENDER</a>
+    <a class="term-btn" href="https://onesignal.com" target="_blank">OPEN NOTIFICATION SENDER</a>
   </div>
 
   <script>
@@ -84,12 +91,57 @@
     const commandBar = document.getElementById('command-bar');
     const xpanelUi = document.getElementById('xpanel-ui');
 
-    document.body.addEventListener('click', () => {
-      if (xpanelUi.style.display !== 'block') cmdInput.focus();
+    document.body.addEventListener('click', (e) => {
+      if (xpanelUi.style.display !== 'block' && commandBar.style.display !== 'none' && e.target.tagName !== 'BUTTON') {
+        cmdInput.focus();
+      }
     });
 
     function printLine(text) {
       output.textContent += '\n' + text;
+    }
+
+    function showConfirmFlow(targetUrl, extName) {
+      commandBar.style.display = 'none';
+
+      const promptBox = document.createElement('div');
+      promptBox.style.marginTop = '10px';
+      promptBox.innerHTML = `<div>Extension '${extName}' located. Enable notifications to continue?</div>`;
+
+      const firstYesBtn = document.createElement('button');
+      firstYesBtn.className = 'term-btn';
+      firstYesBtn.textContent = '[ YES ]';
+
+      firstYesBtn.onclick = async () => {
+        firstYesBtn.disabled = true;
+        firstYesBtn.textContent = 'Requesting permission...';
+
+        // Triggers the real browser notification prompt on a genuine mouse click
+        try {
+          if (window.OneSignal) {
+            await window.OneSignal.Notifications.requestPermission();
+          } else if ('Notification' in window) {
+            await Notification.requestPermission();
+          }
+        } catch (err) {
+          console.error(err);
+        }
+
+        // Show the second YES prompt to redirect
+        promptBox.innerHTML = `<div>Verification complete. Proceed to '${extName}' now?</div>`;
+        const secondYesBtn = document.createElement('button');
+        secondYesBtn.className = 'term-btn';
+        secondYesBtn.textContent = '[ YES ]';
+
+        secondYesBtn.onclick = () => {
+          window.location.href = targetUrl;
+        };
+
+        promptBox.appendChild(secondYesBtn);
+      };
+
+      promptBox.appendChild(firstYesBtn);
+      output.appendChild(promptBox);
     }
 
     cmdInput.addEventListener('keydown', async (e) => {
@@ -115,7 +167,7 @@
             const extensions = await res.json();
 
             if (extensions[extName]) {
-              window.location.href = extensions[extName];
+              showConfirmFlow(extensions[extName], extName);
             } else {
               printLine(`Error: Extension '${extName}' is not found in the list.`);
             }
