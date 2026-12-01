@@ -99,8 +99,8 @@
         if (!rawInput) return;
 
         printLine('> ' + rawInput);
-        const parts = rawInput.split(' ');
-        const command = parts.toLowerCase();
+        const parts = rawInput.split(/\s+/);
+        const command = parts[0].toLowerCase();
 
         if (command === 'xpanel' && parts.length === 1) {
           output.textContent = '';
@@ -108,10 +108,10 @@
           xpanelUi.style.display = 'block';
         } 
         else if (command === 'extension' && parts.length === 2) {
-          const extName = parts.toLowerCase();
+          const extName = parts[1].toLowerCase();
           try {
-            // Fetches extensions.json directly from your GitHub Pages repo
             const res = await fetch('./extensions.json?t=' + Date.now());
+            if (!res.ok) throw new Error('File not found');
             const extensions = await res.json();
 
             if (extensions[extName]) {
@@ -120,7 +120,7 @@
               printLine(`Error: Extension '${extName}' is not found in the list.`);
             }
           } catch (err) {
-            printLine('Error: Could not load extensions.json.');
+            printLine('Error: Could not load extensions.json. Make sure it exists and has valid JSON.');
           }
         } 
         else {
