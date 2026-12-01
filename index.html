@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <title>Terminal</title>
-  <!-- OneSignal Web Push SDK -->
-  <script src="https://onesignal.com" defer></script>
-  <script>
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: "6f6a5e70-f782-4ec2-9f91-5969f341b6e2",
-        serviceWorkerParam: { scope: "/extension/" },
-        serviceWorkerPath: "extension/OneSignalSDKWorker.js"
-      });
-    });
-  </script>
+
+ <!-- PushAlert Unified Code -->
+<script type="text/javascript">
+    (function(d, t) {
+        var g = d.createElement(t),
+        s = d.getElementsByTagName(t)[0];
+        g.src = "https://cdn.pushalert.co/unified_36adaf8232c2845ad9a872d076463583.js";
+        s.parentNode.insertBefore(g, s);
+    }(document, "script"));
+</script>
+<!-- End PushAlert Unified Code -->
+
+
   <style>
     body {
       background-color: #000000;
@@ -57,9 +58,6 @@
       display: inline-block;
       text-decoration: none;
     }
-    .term-btn:hover {
-      background: #00cc00;
-    }
     #xpanel-ui {
       display: none;
       margin-top: 20px;
@@ -81,8 +79,8 @@
   <!-- Hidden xpanel -->
   <div id="xpanel-ui">
     <div>[ XPANEL - BROADCAST SYSTEM ]</div><br>
-    <div>Because this site is hosted on GitHub Pages, click below to open your secure OneSignal control panel to send notifications to all subscribers:</div><br>
-    <a class="term-btn" href="https://onesignal.com" target="_blank">OPEN NOTIFICATION SENDER</a>
+    <div>Click below to open your PushAlert dashboard and send notifications to all subscribers:</div><br>
+    <a class="term-btn" href="https://pushalert.co" target="_blank">OPEN NOTIFICATION SENDER</a>
   </div>
 
   <script>
@@ -99,49 +97,6 @@
 
     function printLine(text) {
       output.textContent += '\n' + text;
-    }
-
-    function showConfirmFlow(targetUrl, extName) {
-      commandBar.style.display = 'none';
-
-      const promptBox = document.createElement('div');
-      promptBox.style.marginTop = '10px';
-      promptBox.innerHTML = `<div>Extension '${extName}' located. Enable notifications to continue?</div>`;
-
-      const firstYesBtn = document.createElement('button');
-      firstYesBtn.className = 'term-btn';
-      firstYesBtn.textContent = '[ YES ]';
-
-      firstYesBtn.onclick = async () => {
-        firstYesBtn.disabled = true;
-        firstYesBtn.textContent = 'Requesting permission...';
-
-        // Triggers the real browser notification prompt on a genuine mouse click
-        try {
-          if (window.OneSignal) {
-            await window.OneSignal.Notifications.requestPermission();
-          } else if ('Notification' in window) {
-            await Notification.requestPermission();
-          }
-        } catch (err) {
-          console.error(err);
-        }
-
-        // Show the second YES prompt to redirect
-        promptBox.innerHTML = `<div>Verification complete. Proceed to '${extName}' now?</div>`;
-        const secondYesBtn = document.createElement('button');
-        secondYesBtn.className = 'term-btn';
-        secondYesBtn.textContent = '[ YES ]';
-
-        secondYesBtn.onclick = () => {
-          window.location.href = targetUrl;
-        };
-
-        promptBox.appendChild(secondYesBtn);
-      };
-
-      promptBox.appendChild(firstYesBtn);
-      output.appendChild(promptBox);
     }
 
     cmdInput.addEventListener('keydown', async (e) => {
@@ -167,12 +122,12 @@
             const extensions = await res.json();
 
             if (extensions[extName]) {
-              showConfirmFlow(extensions[extName], extName);
+              window.location.href = extensions[extName];
             } else {
               printLine(`Error: Extension '${extName}' is not found in the list.`);
             }
           } catch (err) {
-            printLine('Error: Could not load extensions.json. Make sure it exists and has valid JSON.');
+            printLine('Error: Could not load extensions.json.');
           }
         } 
         else {
